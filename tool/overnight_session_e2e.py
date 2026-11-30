@@ -10,6 +10,7 @@ import re, subprocess, sys, threading, time, os
 
 DEVICE = os.environ.get("ADB_DEVICE") or subprocess.run(["adb", "devices"], capture_output=True, text=True).stdout.split("\n")[1].split("\t")[0]
 SLEEP, WAKELOCK = 150, 45
+FORCE_DOZE = os.environ.get("FORCE_DOZE") == "1"
 here = os.path.dirname(os.path.abspath(__file__))
 secret = next(l.split("=", 1)[1].strip() for l in open(os.path.join(here, "../../monokek-deploy/.env")) if l.startswith("IDENTITY_POS_CLIENT_SECRET="))
 
@@ -48,7 +49,7 @@ try:
         kind, who = m.group(1), m.group(2)
         if kind == "SLEEP_BEGIN":
             time.sleep(1); adb("reverse", "--remove", "tcp:8090"); sh("input keyevent KEYCODE_SLEEP"); time.sleep(1)
-            sh("dumpsys battery unplug"); sh("cmd deviceidle force-idle")
+            if FORCE_DOZE: sh("dumpsys battery unplug"); sh("cmd deviceidle force-idle")  # off by default: it makes TECNO kill the app
             print(f"[HOST] night begins for {who}: network cut, screen {wakefulness()}, doze={sh('cmd deviceidle get deep')}", flush=True)
             def morning(who=who):
                 time.sleep(SLEEP - 12)
