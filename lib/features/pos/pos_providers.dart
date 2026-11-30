@@ -31,7 +31,13 @@ final productsProvider = FutureProvider<List<Product>>((ref) {
   return ref.watch(posApiProvider).listProducts();
 });
 
-final allowOversellProvider = FutureProvider<bool>((ref) => ref.watch(posApiProvider).allowOversell());
+/// Setting "Vente en stock insuffisant". Tied to the signed-in user (like [productsProvider]) so a new login never
+/// keeps the previous session's answer, and watched by the order screen so it is already loaded when the first
+/// product is tapped (a tap handler that only `read`s it would see "still loading" = not allowed).
+final allowOversellProvider = FutureProvider<bool>((ref) {
+  ref.watch(authProvider.select((a) => a.user?.id));
+  return ref.watch(posApiProvider).allowOversell();
+});
 
 /// Open order of a table; null when none. Writes after send-round/edit go straight into state
 /// (a virtual table always reports "no active order", so a refetch would erase the new round).

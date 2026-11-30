@@ -98,6 +98,7 @@ class _OrderPageState extends ConsumerState<OrderPage> {
       if (order != null) ref.read(cartProvider.notifier).syncOrderId(order.id);
     });
 
+    ref.watch(allowOversellProvider); // load the "vente en stock insuffisant" setting before the first tap
     final products = ref.watch(productsProvider);
     final cart = ref.watch(cartProvider);
     final label = _tableLabel(id);
@@ -156,7 +157,10 @@ class _OrderPageState extends ConsumerState<OrderPage> {
         const SizedBox(width: 12),
         Expanded(child: wide ? _searchField() : const SizedBox.shrink()),
         // Le menu est gardé en mémoire toute la session: ce bouton recharge produits et options.
-        _SquareButton(icon: LucideIcons.refreshCw, onTap: () => ref.invalidate(productsProvider)),
+        _SquareButton(icon: LucideIcons.refreshCw, onTap: () {
+          ref.invalidate(productsProvider);
+          ref.invalidate(allowOversellProvider); // the manager may have changed the setting meanwhile
+        }),
         const SizedBox(width: 8),
         if (!wide) ...[
           _SquareButton(icon: LucideIcons.search, onTap: () => setState(() => _search = !_search)),
