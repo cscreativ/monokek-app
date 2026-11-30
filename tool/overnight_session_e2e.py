@@ -26,16 +26,20 @@ verdicts = []
 def verdict(name, ok, detail=""):
     verdicts.append((name, ok)); print(f"[HOST] {'PASS' if ok else 'FAIL'} {name} {detail}", flush=True)
 
+def short_timeout(): sh("settings put global stay_on_while_plugged_in 0"); sh("settings put system screen_off_timeout 15000")
+def normal_timeout(): sh(f"settings put system screen_off_timeout {orig_timeout}"); sh(f"settings put global stay_on_while_plugged_in {orig_stay}")
+
 def restore():
     adb("reverse", "tcp:8090", "tcp:8090"); sh("cmd deviceidle unforce"); sh("dumpsys battery reset")
     sh(f"settings put system screen_off_timeout {orig_timeout}"); sh(f"settings put global stay_on_while_plugged_in {orig_stay}"); wake()
 
 try:
     adb("reverse", "tcp:8090", "tcp:8090")
-    sh("settings put global stay_on_while_plugged_in 0"); sh("settings put system screen_off_timeout 15000"); wake()
+    wake()  # NB: the short screen timeout is only applied during the wakelock phases: a Flutter test cannot pump frames on a dark screen
     p = subprocess.Popen(["flutter", "test", "integration_test/overnight_session_test.dart", "-d", DEVICE,
                           f"--dart-define=POS_CLIENT_SECRET={secret}", f"--dart-define=SLEEP_SECONDS={SLEEP}", f"--dart-define=WAKELOCK_SECONDS={WAKELOCK}"],
                          cwd=os.path.join(here, ".."), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    threading.Timer(35 * 60, p.kill).start()  # watchdog: never hang for ever
     for line in p.stdout:
         line = line.rstrip()
         print(line.replace(secret, "***"), flush=True)
@@ -52,11 +56,12 @@ try:
                 print(f"[HOST] morning for {who}: network back, screen {wakefulness()}", flush=True)
             threading.Thread(target=morning, daemon=True).start()
         elif kind == "WAKELOCK_BEGIN":
-            time.sleep(WAKELOCK - 8)
+            short_timeout(); wake(); time.sleep(WAKELOCK - 12)
             w = wakefulness()
-            if who == "control": verdict("control: without a wakelock the screen turns itself off", w != "Awake", f"(wakefulness={w})"); wake()
+            if who == "control": verdict("control: without a wakelock the screen turns itself off", w != "Awake", f"(wakefulness={w})")
             if who == "kitchen": verdict("kitchen: screen stays on past the 15 s timeout", w == "Awake", f"(wakefulness={w})")
-            if who == "released": verdict("after kitchen sign-out the screen can sleep again", w != "Awake", f"(wakefulness={w})"); wake()
+            if who == "released": verdict("after kitchen sign-out the screen can sleep again", w != "Awake", f"(wakefulness={w})")
+            normal_timeout(); wake()
         elif kind == "MORNING_OK":
             verdict(f"{who}: session survived the night", True)
     rc = p.wait()
