@@ -166,6 +166,14 @@ class PosApi {
     await _dio.post('/api/sales/$orderId/reprint');
   }
 
+  /// "Le client demande l'addition": prints a NON-fiscal pre-bill at the till for an order that is still to be paid.
+  /// Returns the paper's number (1 for the first, 2 when it is printed again after an added service).
+  Future<int> billPreview(String orderUuid) async {
+    final r = await _dio.post('/api/pos/orders/$orderUuid/bill-preview');
+    final data = unwrap<Map<String, dynamic>>(r);
+    return (data['previewNumber'] as num?)?.toInt() ?? 1;
+  }
+
   Future<void> updatePin(String pin) async {
     await _dio.post('/api/auth/update-pin', data: {'pin': pin});
   }

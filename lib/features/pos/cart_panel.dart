@@ -137,6 +137,21 @@ class _CartPanelState extends ConsumerState<CartPanel> {
     return m.contains('déjà payée') || m.contains('est annulée');
   }
 
+  bool _previewing = false;
+
+  /// The customer finished their rounds and asks for the bill: a NON-fiscal pre-bill comes out at the till.
+  Future<void> _billPreview(Order order) async {
+    setState(() => _previewing = true);
+    try {
+      final n = await ref.read(posApiProvider).billPreview(order.uuid);
+      if (mounted) _toast(n > 1 ? 'Pré-facture n°$n envoyée à la caisse' : 'Pré-facture envoyée à la caisse');
+    } catch (e) {
+      if (mounted) _toast(errorMessage(e, "Impossible d'imprimer la pré-facture"), error: true);
+    } finally {
+      if (mounted) setState(() => _previewing = false);
+    }
+  }
+
   Future<void> _sendRound() async {
     final cart = ref.read(cartProvider);
     if (cart.items.isEmpty) return _toast('Le panier est vide', error: true);
@@ -308,6 +323,24 @@ class _CartPanelState extends ConsumerState<CartPanel> {
                         const Icon(LucideIcons.chevronRight, size: 18),
                       ]),
               ),
+              // Only once something was SENT (the pre-bill lists the sent rounds) and nothing is waiting in the cart: otherwise the paper
+              // would silently leave out what the waiter is still typing.
+              if (order != null && rounds.isNotEmpty && order.status != 'paid' && order.status != 'cancelled') ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: (cart.items.isNotEmpty || _previewing || _submitting) ? null : () => _billPreview(order),
+                  icon: _previewing
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(LucideIcons.receipt, size: 18),
+                  label: Text(cart.items.isNotEmpty ? "ENVOYEZ LE ROUND AVANT L'ADDITION" : "DEMANDER L'ADDITION",
+                      style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2, fontSize: 12)),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                    side: BorderSide(color: scheme.outline, width: 2),
+                  ),
+                ),
+              ],
             ]),
           ),
         ),

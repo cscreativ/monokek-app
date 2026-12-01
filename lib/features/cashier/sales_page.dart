@@ -322,6 +322,16 @@ class _SaleDetailState extends ConsumerState<SaleDetail> {
     }
   }
 
+  /// Still to be paid: the customer asks for the bill first -> NON-fiscal pre-bill (the paper itself says "NON PAYEE").
+  Future<void> _preview() async {
+    try {
+      final n = await ref.read(posApiProvider).billPreview(widget.order.uuid);
+      if (mounted) _toast(n > 1 ? 'Pré-facture n°$n envoyée à l\'imprimante' : 'Pré-facture envoyée à l\'imprimante');
+    } catch (e) {
+      if (mounted) _toast(errorMessage(e, "Impossible d'imprimer la pré-facture"), error: true);
+    }
+  }
+
   Future<void> _cancel() async {
     final o = widget.order;
     final ok = await showManagerPinDialog(
@@ -423,12 +433,13 @@ class _SaleDetailState extends ConsumerState<SaleDetail> {
         Row(children: [
           Expanded(
             child: FilledButton(
-              onPressed: _print,
+              // A paid ticket reprints its receipt (DUPLICATA); a ticket still to be paid prints the pre-bill; a cancelled one prints nothing.
+              onPressed: o.status == 'cancelled' ? null : (closed ? _print : _preview),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(76), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),
-              child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(LucideIcons.printer, size: 22),
-                SizedBox(height: 4),
-                Text('IMPRIMER FACTURE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(LucideIcons.printer, size: 22),
+                const SizedBox(height: 4),
+                Text(closed ? 'IMPRIMER FACTURE' : 'PRÉ-FACTURE', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
               ]),
             ),
           ),
