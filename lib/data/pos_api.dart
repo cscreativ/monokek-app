@@ -174,6 +174,12 @@ class PosApi {
     return (data['previewNumber'] as num?)?.toInt() ?? 1;
   }
 
+  /// Sends the kitchen slip(s) of a round to the printer again (jammed, lost or never came out).
+  Future<void> reprintKitchen(int roundId) async {
+    final r = await _dio.post('/api/pos/rounds/$roundId/kitchen-reprint');
+    unwrap<Object?>(r);
+  }
+
   Future<void> updatePin(String pin) async {
     await _dio.post('/api/auth/update-pin', data: {'pin': pin});
   }

@@ -14,11 +14,13 @@ import '../../models/ordering.dart';
 import 'cash_dialogs.dart';
 import 'cashier_providers.dart';
 import 'manager_pin_dialog.dart';
+import '../../core/sound/alert_policy.dart';
+import '../pos/cart_store.dart';
 import 'payment_dialog.dart';
 
 const _status = <String, (String, Color, Color)>{
   'draft': ('Brouillon', Color(0xFFF1F5F9), Color(0xFF475569)),
-  'pending': ('En attente', Color(0xFFFEF3C7), Color(0xFFB45309)),
+  'pending': ('En cours', Color(0xFFFEF3C7), Color(0xFFB45309)),
   'pending_payment': ('Attente Paiement', Color(0xFFFFEDD5), Color(0xFFC2410C)),
   'billing': ('Facturation', Color(0xFFDBEAFE), Color(0xFF1D4ED8)),
   'paid': ('Payé', Color(0xFFD1FAE5), Color(0xFF047857)),
@@ -90,6 +92,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       // The kitchen (possibly a central one) answers: the till is told when a ticket is ready to be served.
       if (e.name == 'ticket.delayed') _toast('Commande #${e.map['orderId'] ?? ''} : en attente de la cuisine depuis ${e.map['pendingMinutes'] ?? '?'} min');
       if (e.name == 'ticket.updated' && e.map['status'] == 'ready') _toast('Commande #${e.map['orderId'] ?? ''} : prête');
+      if (e.name == 'print.failed') _toast(printFailedMessage(e.map), error: true);
     });
 
     return cash.when(
@@ -309,6 +312,12 @@ class _SaleDetailState extends ConsumerState<SaleDetail> {
     ..showSnackBar(SnackBar(content: Text(m), backgroundColor: error ? Theme.of(context).colorScheme.error : null));
 
   Future<void> _pay() async {
+    // Typed on this terminal but never sent: paying now would leave it off the bill.
+    final cart = ref.read(cartProvider);
+    if (cart.orderId == widget.order.id && cart.items.isNotEmpty) {
+      _toast('Des articles de cette commande ne sont pas envoyés : lancez le round ou videz le panier.', error: true);
+      return;
+    }
     final paid = await showPaymentDialog(context, widget.order);
     if (paid && mounted && widget.compact) Navigator.of(context).maybePop();
   }
@@ -329,6 +338,15 @@ class _SaleDetailState extends ConsumerState<SaleDetail> {
       if (mounted) _toast(n > 1 ? 'Pré-facture n°$n envoyée à l\'imprimante' : 'Pré-facture envoyée à l\'imprimante');
     } catch (e) {
       if (mounted) _toast(errorMessage(e, "Impossible d'imprimer la pré-facture"), error: true);
+    }
+  }
+
+  Future<void> _reprintKitchen(Round r) async {
+    try {
+      await ref.read(posApiProvider).reprintKitchen(r.id);
+      if (mounted) _toast('Bon du round ${r.number} renvoyé en cuisine');
+    } catch (e) {
+      if (mounted) _toast(errorMessage(e, 'Impossible de réimprimer le bon'), error: true);
     }
   }
 
@@ -368,8 +386,9 @@ class _SaleDetailState extends ConsumerState<SaleDetail> {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final o = widget.order;
-    final payable = o.status == 'completed' || o.status == 'pending_payment' || o.status == 'billing';
     final closed = o.status == 'cancelled' || o.status == 'paid';
+    // Billable at any time once something was sent: the till never waits for the kitchen.
+    final payable = !closed && o.rounds.any((r) => r.status != 'voided');
 
     return Padding(
       padding: EdgeInsets.all(widget.compact ? 20 : 40),
@@ -499,6 +518,13 @@ class _SaleDetailState extends ConsumerState<SaleDetail> {
               const Icon(LucideIcons.clock, size: 12, color: AppColors.slate400),
               const SizedBox(width: 4),
               Text(r.sentAt == null ? 'ENVOYÉ' : DateFormat('HH:mm').format(r.sentAt!), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.slate400)),
+              if (!voided && o.status != 'cancelled')
+                IconButton(
+                  tooltip: 'Réimprimer le bon cuisine',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(LucideIcons.printer, size: 14),
+                  onPressed: () => _reprintKitchen(r),
+                ),
               if (canVoid)
                 IconButton(
                   tooltip: 'Supprimer ce round',

@@ -10,6 +10,18 @@ enum AlertKind {
 
   /// One of MY orders was paid or cancelled.
   orderClosed,
+
+  /// A kitchen slip did not come out: somebody has to act or the dish is never made.
+  printFailed,
+}
+
+/// What to tell staff about a `print.failed` event.
+String printFailedMessage(Map<String, dynamic> data) {
+  final table = '${data['tableName'] ?? ''}';
+  final where = table.isEmpty ? 'commande #${data['orderId'] ?? ''}' : 'table $table';
+  return data['reason'] == 'no_printer'
+      ? 'Bon cuisine NON imprimé ($where) : aucune imprimante configurée'
+      : 'Bon cuisine NON imprimé ($where) : vérifiez l\'imprimante puis réimprimez';
 }
 
 /// The alert an SSE event deserves for the signed-in user, or null for silence. Pure: no audio, no state.
@@ -26,6 +38,8 @@ AlertKind? alertFor(SseEvent event, {required int? myUserId}) {
           : null; // "preparing" etc. stay silent
     case 'ticket.delayed':
       return AlertKind.delayed;
+    case 'print.failed':
+      return AlertKind.printFailed;
     case 'order.updated':
       final status = data['newStatus'];
       if (status != 'paid' && status != 'cancelled') return null;

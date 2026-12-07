@@ -25,6 +25,7 @@ class _WaiterAlertsState extends ConsumerState<WaiterAlerts> {
       AlertKind.ready => 'Commande $order : prête à servir',
       AlertKind.delayed =>
         'Commande $order : en attente de la cuisine depuis ${e.map['pendingMinutes'] ?? '?'} min',
+      AlertKind.printFailed => printFailedMessage(e.map),
       AlertKind.orderClosed =>
         'Commande $order : ${e.map['newStatus'] == 'paid' ? 'payée' : 'annulée'}',
     };
@@ -37,7 +38,7 @@ class _WaiterAlertsState extends ConsumerState<WaiterAlerts> {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
       SnackBar(
         content: Text(_message(kind, e)),
-        backgroundColor: kind == AlertKind.delayed
+        backgroundColor: kind == AlertKind.delayed || kind == AlertKind.printFailed
             ? Theme.of(context).colorScheme.error
             : null,
       ),

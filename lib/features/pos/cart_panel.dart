@@ -152,6 +152,15 @@ class _CartPanelState extends ConsumerState<CartPanel> {
     }
   }
 
+  Future<void> _reprintKitchen(Round round) async {
+    try {
+      await ref.read(posApiProvider).reprintKitchen(round.id);
+      if (mounted) _toast('Bon du round ${round.number} renvoyé en cuisine');
+    } catch (e) {
+      if (mounted) _toast(errorMessage(e, 'Impossible de réimprimer le bon'), error: true);
+    }
+  }
+
   Future<void> _sendRound() async {
     final cart = ref.read(cartProvider);
     if (cart.items.isEmpty) return _toast('Le panier est vide', error: true);
@@ -373,6 +382,14 @@ class _CartPanelState extends ConsumerState<CartPanel> {
                   style: microLabelStyle.copyWith(fontSize: 10, letterSpacing: 0.5, color: AppColors.slate400),
                 ),
               ),
+              if (round.status != 'voided')
+                IconButton(
+                  tooltip: 'Réimprimer le bon cuisine',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(LucideIcons.printer, size: 14),
+                  color: AppColors.slate400,
+                  onPressed: () => _reprintKitchen(round),
+                ),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

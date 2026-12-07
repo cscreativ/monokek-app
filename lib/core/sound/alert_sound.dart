@@ -19,6 +19,7 @@ class PlayerAlertSink implements AlertSink {
     AlertKind.ready => 'sounds/ready.wav',
     AlertKind.delayed => 'sounds/alert.wav',
     AlertKind.orderClosed => 'sounds/notification.mp3',
+    AlertKind.printFailed => 'sounds/alert.wav',
   };
 
   @override
