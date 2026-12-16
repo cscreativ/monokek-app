@@ -82,6 +82,18 @@ class AuthController extends Notifier<AuthState> {
         expiresAt: DateTime.now().add(Duration(seconds: expiresInSeconds)),
       ));
 
+  /// The planning moves staff between branches: the server says where this account works today.
+  Future<void> setBranch(int? branchId) async {
+    final user = state.user;
+    if (user == null || user.branchId == branchId) return;
+    await _persist(AuthState(
+      user: user.inBranch(branchId),
+      token: state.token,
+      refreshToken: state.refreshToken,
+      expiresAt: state.expiresAt,
+    ));
+  }
+
   /// [remote] = also tell the server; skipped when the session is already dead.
   Future<void> logout({bool remote = true}) async {
     if (remote && state.token != null) {

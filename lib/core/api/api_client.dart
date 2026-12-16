@@ -108,6 +108,7 @@ class TokenRefresher {
               data['refresh_token'] as String? ?? current,
               (data['expires_in'] as num?)?.toInt() ?? 1800,
             );
+        await _syncBranch(base, access);
         return access;
       } on DioException catch (e) {
         final status = e.response?.statusCode;
@@ -129,6 +130,21 @@ class TokenRefresher {
       }
     }
     throw last!;
+  }
+
+  /// A new token may name another branch (rotation planning): keep the session user in step with it.
+  /// Bare client, as above: a 401 here must not start another refresh. Failure is not fatal.
+  Future<void> _syncBranch(String base, String access) async {
+    try {
+      final me = await Dio(BaseOptions(
+        baseUrl: base,
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 5),
+      )).get('/api/me', options: Options(headers: {'Authorization': 'Bearer $access'}));
+      await _ref.read(authProvider.notifier).setBranch(((me.data as Map)['branchId'] as num?)?.toInt());
+    } catch (e) {
+      debugPrint('[auth] succursale du jour non relue: $e');
+    }
   }
 
   /// Refreshes if the access token expires within [margin]. Never logs out by itself.

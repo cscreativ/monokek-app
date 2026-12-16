@@ -15,6 +15,8 @@ class AppUser {
   final List<String> permissions;
   final int? branchId;
 
+  AppUser inBranch(int? branch) => AppUser(id: id, uuid: uuid, name: name, role: role, permissions: permissions, branchId: branch);
+
   bool can(String permission) => role == 'admin' || permissions.contains(permission);
 
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(

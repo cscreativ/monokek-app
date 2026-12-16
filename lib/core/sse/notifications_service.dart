@@ -219,7 +219,8 @@ final notificationsProvider = Provider<NotificationsService>((ref) {
   // Only connect while someone is logged in; logout (or a user switch) tears the stream down.
   ref.listen(authProvider, (prev, next) {
     if (next.isAuthenticated) {
-      if (prev?.user?.id != next.user?.id) service.stop();
+      // another account, or moved to another branch: the stream is per branch
+      if (prev?.user?.id != next.user?.id || prev?.user?.branchId != next.user?.branchId) service.stop();
       service.start();
     } else {
       service.stop();

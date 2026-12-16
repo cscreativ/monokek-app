@@ -27,7 +27,7 @@ final floorsProvider = FutureProvider.autoDispose<List<Floor>>((ref) async {
 /// spinner, every time a table was opened): after an invalidation Riverpod keeps showing the previous
 /// list while the new one loads. Tied to the user id so a different login never sees another menu.
 final productsProvider = FutureProvider<List<Product>>((ref) {
-  ref.watch(authProvider.select((a) => a.user?.id));
+  ref.watch(authProvider.select((a) => (a.user?.id, a.user?.branchId)));
   return ref.watch(posApiProvider).listProducts();
 });
 
@@ -35,7 +35,7 @@ final productsProvider = FutureProvider<List<Product>>((ref) {
 /// keeps the previous session's answer, and watched by the order screen so it is already loaded when the first
 /// product is tapped (a tap handler that only `read`s it would see "still loading" = not allowed).
 final allowOversellProvider = FutureProvider<bool>((ref) {
-  ref.watch(authProvider.select((a) => a.user?.id));
+  ref.watch(authProvider.select((a) => (a.user?.id, a.user?.branchId)));
   return ref.watch(posApiProvider).allowOversell();
 });
 
