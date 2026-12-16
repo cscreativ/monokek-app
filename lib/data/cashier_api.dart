@@ -36,6 +36,13 @@ class CashierApi {
     return CloseReport.fromJson(r.data as Map<String, dynamic>);
   }
 
+  /// Closes a session left open by someone else, approved by a manager's PIN.
+  Future<CloseReport> forceClose(int sessionId, double closingAmount, String reason, String managerPin) async {
+    final r = await _dio.post('/api/cash/sessions/$sessionId/force-close',
+        data: {'closingAmount': closingAmount, 'reason': reason, 'managerPin': managerPin});
+    return CloseReport.fromJson(r.data as Map<String, dynamic>);
+  }
+
   // --- Bar counter ("Comptoir") ---
 
   /// Resolves the branch's BAR station instead of a hard-coded id.

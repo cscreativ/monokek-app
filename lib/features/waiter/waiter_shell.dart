@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/roles.dart';
 import '../auth/auth_controller.dart';
+import '../cashier/cashier_logout.dart';
 import '../auth/lock_overlay.dart';
 import '../../shared/widgets/printer_status.dart';
 import '../../shared/widgets/sync_status.dart';
@@ -112,7 +113,7 @@ class WaiterShell extends ConsumerWidget {
                   case 'lock':
                     ref.read(lockProvider.notifier).lock();
                   case 'logout':
-                    ref.read(authProvider.notifier).logout();
+                    requestLogout(context, ref);
                 }
               },
               itemBuilder: (_) => [
@@ -138,7 +139,7 @@ class WaiterShell extends ConsumerWidget {
             pillButton('VERROUILLER', LucideIcons.lock, const Color(0xFFFFEDD5), const Color(0xFFC2410C), () => ref.read(lockProvider.notifier).lock()),
             if (showLogout) ...[
               const SizedBox(width: 8),
-              pillButton('DÉCONNEXION', LucideIcons.logOut, const Color(0xFFFEE2E2), const Color(0xFFB91C1C), () => ref.read(authProvider.notifier).logout()),
+              pillButton('DÉCONNEXION', LucideIcons.logOut, const Color(0xFFFEE2E2), const Color(0xFFB91C1C), () => requestLogout(context, ref)),
             ],
           ];
 

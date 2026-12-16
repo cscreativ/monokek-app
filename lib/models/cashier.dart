@@ -1,10 +1,13 @@
 class CashRegister {
-  const CashRegister({required this.id, required this.name, required this.branchId, required this.isOpen, this.openedByUserName});
+  const CashRegister({required this.id, required this.name, required this.branchId, required this.isOpen, this.openedByUserName, this.openSessionId, this.openedByUserId, this.openedAt});
   final int id;
   final String name;
   final int branchId;
   final bool isOpen;
   final String? openedByUserName;
+  final int? openSessionId;
+  final int? openedByUserId;
+  final DateTime? openedAt;
 
   factory CashRegister.fromJson(Map<String, dynamic> j) => CashRegister(
         id: (j['id'] as num).toInt(),
@@ -12,6 +15,9 @@ class CashRegister {
         branchId: (j['branchId'] as num?)?.toInt() ?? 0,
         isOpen: j['isOpen'] == true,
         openedByUserName: j['openedByUserName'] as String?,
+        openSessionId: (j['openSessionId'] as num?)?.toInt(),
+        openedByUserId: (j['openedByUserId'] as num?)?.toInt(),
+        openedAt: j['openedAt'] == null ? null : DateTime.tryParse(j['openedAt'] as String)?.toLocal(),
       );
 }
 

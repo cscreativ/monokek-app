@@ -7,9 +7,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/api/envelope.dart';
 import '../../core/format.dart';
 import '../../core/sse/notifications_service.dart';
+import '../../core/storage/app_storage.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/cashier_api.dart';
 import '../../data/pos_api.dart';
+import '../../models/cashier.dart';
 import '../../models/ordering.dart';
 import 'cash_dialogs.dart';
 import 'cashier_providers.dart';
@@ -104,7 +106,27 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           OutlinedButton(onPressed: () => ref.invalidate(cashStatusProvider), child: const Text('Réessayer')),
         ]),
       ),
-      data: (status) => !status.isOpen ? CashOpenGate(onNoRegister: () => context.go('/pos/sales')) : _shift(context),
+      data: (status) => !status.isOpen ? CashOpenGate(onChangeRegister: () => context.go('/pos/sales'))
+          : Column(children: [
+              if (status.session != null) _otherRegisterWarning(status.session!),
+              Expanded(child: _shift(context)),
+            ]),
+    );
+  }
+
+  /// The session follows the user, not the terminal: say so when they differ, or the money seems to go to this till.
+  Widget _otherRegisterWarning(CashSession session) {
+    final here = ref.read(storageProvider).registerId;
+    if (here == null || here == session.registerId) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFFFEF3C7),
+      padding: const EdgeInsets.all(10),
+      child: Text(
+        'Votre session est ouverte sur « ${session.registerName} », pas sur la caisse de ce poste : les encaissements vont sur « ${session.registerName} ».',
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.w700, fontSize: 12),
+      ),
     );
   }
 

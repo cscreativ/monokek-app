@@ -8,7 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/pos_api.dart';
 import '../../models/floorplan.dart';
 import '../../shared/widgets/pulse.dart';
-import '../auth/auth_controller.dart';
+import '../cashier/cashier_logout.dart';
 import '../pos/pos_providers.dart';
 import 'transfer_dialog.dart';
 
@@ -86,7 +86,7 @@ class _TablesPageState extends ConsumerState<TablesPage> {
               const SizedBox(width: 8),
               InkWell(
                 borderRadius: BorderRadius.circular(16),
-                onTap: () => ref.read(authProvider.notifier).logout(),
+                onTap: () => requestLogout(context, ref),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   child: Row(children: [

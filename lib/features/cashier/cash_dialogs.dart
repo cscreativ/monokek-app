@@ -15,8 +15,8 @@ import 'cashier_providers.dart';
 
 /// Shown instead of the sales screen while no session is open (port of CashOpenModal.tsx).
 class CashOpenGate extends ConsumerStatefulWidget {
-  const CashOpenGate({super.key, this.onNoRegister});
-  final VoidCallback? onNoRegister;
+  const CashOpenGate({super.key, this.onChangeRegister});
+  final VoidCallback? onChangeRegister;
   @override
   ConsumerState<CashOpenGate> createState() => _CashOpenGateState();
 }
@@ -34,7 +34,7 @@ class _CashOpenGateState extends ConsumerState<CashOpenGate> {
   Future<void> _open() async {
     final registerId = ref.read(storageProvider).registerId;
     if (registerId == null) {
-      widget.onNoRegister?.call();
+      widget.onChangeRegister?.call();
       return;
     }
     setState(() => _busy = true);
@@ -96,6 +96,17 @@ class _CashOpenGateState extends ConsumerState<CashOpenGate> {
               child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Text("CONFIRMER L'OUVERTURE", style: TextStyle(letterSpacing: 1.5)),
             ),
             const SizedBox(height: 12),
+            if (widget.onChangeRegister != null) ...[
+              OutlinedButton(
+                onPressed: _busy ? null : widget.onChangeRegister,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                ),
+                child: const Text('CHANGER DE CAISSE', style: TextStyle(letterSpacing: 1.5)),
+              ),
+              const SizedBox(height: 12),
+            ],
             FilledButton(
               onPressed: _busy ? null : () => ref.read(authProvider.notifier).logout(),
               style: FilledButton.styleFrom(

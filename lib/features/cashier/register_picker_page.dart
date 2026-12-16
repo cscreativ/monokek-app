@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/envelope.dart';
@@ -9,6 +10,9 @@ import '../../core/theme/app_theme.dart';
 import '../../data/cashier_api.dart';
 import '../../models/cashier.dart';
 import '../auth/auth_controller.dart';
+import 'cash_dialogs.dart';
+import 'cashier_logout.dart';
+import 'force_close_dialog.dart';
 
 final _registersProvider = FutureProvider.autoDispose<List<CashRegister>>((ref) => ref.watch(cashierApiProvider).listRegisters());
 
@@ -29,6 +33,13 @@ class RegisterPickerPage extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Terminal assigné à : ${r.name}')));
       context.go('/pos/sales/order');
+    }
+
+    Future<void> forceClose(CashRegister r) async {
+      final report = await showForceCloseDialog(context, r);
+      if (report == null || !context.mounted) return;
+      ref.invalidate(_registersProvider);
+      await showCloseReportDialog(context, report);
     }
 
     return Scaffold(
@@ -99,6 +110,14 @@ class RegisterPickerPage extends ConsumerWidget {
                                         ]),
                                         const SizedBox(height: 4),
                                         Text('ID: ${r.id} • Branch: ${r.branchId}', style: const TextStyle(fontSize: 13, color: AppColors.slate400)),
+                                        if (r.isOpen && r.openedAt != null)
+                                          Text('Ouverte depuis le ${DateFormat('dd/MM à HH:mm').format(r.openedAt!)}', style: const TextStyle(fontSize: 13, color: AppColors.slate400)),
+                                        if (r.openSessionId != null && r.openedByUserId != user?.id)
+                                          TextButton.icon(
+                                            onPressed: () => forceClose(r),
+                                            icon: const Icon(LucideIcons.lockOpen, size: 14),
+                                            label: const Text('FORCER LA CLÔTURE'),
+                                          ),
                                       ]),
                                     ),
                                     const Icon(LucideIcons.arrowRight, color: AppColors.slate400),
@@ -112,7 +131,7 @@ class RegisterPickerPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 28),
                   Text(
-                    'Choisir une caisse "Occupée" ne l\'ouvrira pas tant que la session en cours n\'est pas fermée par son titulaire.',
+                    'Une caisse "Occupée" doit être clôturée par son titulaire, ou de force avec le code d\'un manager.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                   ),
@@ -124,7 +143,7 @@ class RegisterPickerPage extends ConsumerWidget {
             top: 8,
             right: 12,
             child: TextButton.icon(
-              onPressed: () => ref.read(authProvider.notifier).logout(),
+              onPressed: () => requestLogout(context, ref),
               icon: const Icon(LucideIcons.logOut, size: 16),
               label: Text('QUITTER${user == null ? '' : ' (${user.name})'}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1)),
             ),
